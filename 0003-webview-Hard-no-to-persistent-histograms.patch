@@ -1,4 +1,4 @@
-From 3ff87479afe3911ccdb51654a3ac3c453fd4316a Mon Sep 17 00:00:00 2001
+From b0d56dc58b48e32b1dc15d051742226c0dd4b1b2 Mon Sep 17 00:00:00 2001
 From: "Kevin F. Haggerty" <haggertk@lineageos.org>
 Date: Sun, 27 Dec 2020 09:42:54 -0700
 Subject: [PATCH 03/13] webview: Hard no to persistent histograms
@@ -11,25 +11,19 @@ Subject: [PATCH 03/13] webview: Hard no to persistent histograms
 * These were guarded by a feature check before
   https://chromium.googlesource.com/chromium/src/+/b86102f2a243
 ---
- android_webview/browser/aw_field_trials.cc | 2 ++
- 1 file changed, 2 insertions(+)
+ android_webview/browser/aw_field_trials.cc | 2 --
+ 1 file changed, 2 deletions(-)
 
 diff --git a/android_webview/browser/aw_field_trials.cc b/android_webview/browser/aw_field_trials.cc
-index 94d8ca7216ade..550b56cb3dd0e 100644
+index e611aa6fd73bb..2a244743b16f8 100644
 --- a/android_webview/browser/aw_field_trials.cc
 +++ b/android_webview/browser/aw_field_trials.cc
-@@ -40,12 +40,14 @@
- #include "ui/gl/gl_switches.h"
- 
- void AwFieldTrials::OnVariationsSetupComplete() {
-+#if 0
-   // Persistent histograms must be enabled ASAP, but depends on Features.
-   android_webview::AwMetricsServiceClient* metrics_service_client =
+@@ -46,8 +46,6 @@ void AwFieldTrials::OnVariationsSetupComplete() {
        android_webview::AwMetricsServiceClient::GetInstance();
-   metrics_service_client->SetUpMetricsDir();
-   InstantiatePersistentHistogramsWithFeaturesAndCleanup(
-       metrics_service_client->GetMetricsDir());
-+#endif
+   CHECK(metrics_service_client);
+   metrics_service_client->PostFeatureListSetup();
+-  InstantiatePersistentHistogramsWithFeaturesAndCleanup(
+-      metrics_service_client->GetMetricsDir());
  }
  
  // TODO(crbug.com/40271903): Consider to migrate all WebView feature overrides

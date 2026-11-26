@@ -1,4 +1,4 @@
-From 480b13059b559527825ceebcc4f733108ef187cf Mon Sep 17 00:00:00 2001
+From d39d3bf6a3119d18627305ee276c4dd4ec785036 Mon Sep 17 00:00:00 2001
 From: Danny Baumann <dannybaumann@web.de>
 Date: Thu, 18 May 2017 11:04:40 +0200
 Subject: [PATCH 01/13] Add support for getting updates for theme color

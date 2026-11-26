@@ -1,4 +1,4 @@
-From cc84f840f8c827106f7cd2e8b5a792a861baee05 Mon Sep 17 00:00:00 2001
+From a0e045009781d6032ca4c79cd78e3e5b40a0442b Mon Sep 17 00:00:00 2001
 From: "Kevin F. Haggerty" <haggertk@lineageos.org>
 Date: Sat, 2 Mar 2024 08:55:45 -0700
 Subject: [PATCH 08/13] Revert "Allow uses-library android.ext.adservices"
@@ -16,7 +16,7 @@ This reverts commit 0c3ae92dd16b763625a4d8c3f05012d9813dee2d.
  create mode 100644 third_party/androidx/0_privacysandbox_AndroidManifest.xml
 
 diff --git a/android_webview/expectations/system_webview_32_64_bundle.AndroidManifest.expected b/android_webview/expectations/system_webview_32_64_bundle.AndroidManifest.expected
-index 35d929f34cedf..4387a992396cb 100644
+index 0330f640d9e07..cb8b1ae92fca7 100644
 --- a/android_webview/expectations/system_webview_32_64_bundle.AndroidManifest.expected
 +++ b/android_webview/expectations/system_webview_32_64_bundle.AndroidManifest.expected
 @@ -204,7 +204,6 @@
@@ -28,7 +28,7 @@ index 35d929f34cedf..4387a992396cb 100644
      <uses-library android:name="androidx.window.extensions" android:required="false"/>
    </application>
 diff --git a/android_webview/expectations/system_webview_32_bundle.AndroidManifest.expected b/android_webview/expectations/system_webview_32_bundle.AndroidManifest.expected
-index ed5dff57ffd48..c6db2766eaeb5 100644
+index 6c4ced6e25e8f..e71c8cc2aa4a6 100644
 --- a/android_webview/expectations/system_webview_32_bundle.AndroidManifest.expected
 +++ b/android_webview/expectations/system_webview_32_bundle.AndroidManifest.expected
 @@ -203,7 +203,6 @@
@@ -40,7 +40,7 @@ index ed5dff57ffd48..c6db2766eaeb5 100644
      <uses-library android:name="androidx.window.extensions" android:required="false"/>
    </application>
 diff --git a/android_webview/expectations/system_webview_64_32_bundle.AndroidManifest.expected b/android_webview/expectations/system_webview_64_32_bundle.AndroidManifest.expected
-index 9b605d0e7c969..6c97f108ae722 100644
+index 184ed3e2c92dc..13b0f0fe15596 100644
 --- a/android_webview/expectations/system_webview_64_32_bundle.AndroidManifest.expected
 +++ b/android_webview/expectations/system_webview_64_32_bundle.AndroidManifest.expected
 @@ -203,7 +203,6 @@
@@ -52,7 +52,7 @@ index 9b605d0e7c969..6c97f108ae722 100644
      <uses-library android:name="androidx.window.extensions" android:required="false"/>
    </application>
 diff --git a/android_webview/expectations/system_webview_64_bundle.AndroidManifest.expected b/android_webview/expectations/system_webview_64_bundle.AndroidManifest.expected
-index 08609fe62eca7..1da7b037432c9 100644
+index 068acab7fd111..47f33286d0b7c 100644
 --- a/android_webview/expectations/system_webview_64_bundle.AndroidManifest.expected
 +++ b/android_webview/expectations/system_webview_64_bundle.AndroidManifest.expected
 @@ -203,7 +203,6 @@
@@ -100,7 +100,7 @@ index 0000000000000..da6c78ff7b0cc
 +    </application>
 +</manifest>
 diff --git a/third_party/androidx/customizations.gni b/third_party/androidx/customizations.gni
-index decafd28b1de3..4f49f79064ff7 100644
+index 4d99d9e13fef1..d92826cc78404 100644
 --- a/third_party/androidx/customizations.gni
 +++ b/third_party/androidx/customizations.gni
 @@ -117,6 +117,9 @@ template("_androidx_prebuilt") {

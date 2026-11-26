@@ -1,4 +1,4 @@
-From e6f698952e4e3269378d5b297bdb2c545c95dcb0 Mon Sep 17 00:00:00 2001
+From 69a6a9ab88157af3f1ac74173c746c57f02d38d6 Mon Sep 17 00:00:00 2001
 From: "Kevin F. Haggerty" <haggertk@lineageos.org>
 Date: Sat, 27 Jun 2026 10:56:53 -0600
 Subject: [PATCH 13/13] android: Don't unconditionally include dev_ui in
@@ -9,10 +9,10 @@ Subject: [PATCH 13/13] android: Don't unconditionally include dev_ui in
  1 file changed, 6 insertions(+), 1 deletion(-)
 
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
-index f0f529901a3fc..e0166c11d69d1 100644
+index 5386c5281d852..aa9ca8d933aa3 100644
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -1495,7 +1495,6 @@ source_set("core") {
+@@ -1494,7 +1494,6 @@ source_set("core") {
        "//chrome/browser/commerce",
        "//chrome/browser/commerce/android:shopping_service_jni",
        "//chrome/browser/composeplate/android:jni_headers",

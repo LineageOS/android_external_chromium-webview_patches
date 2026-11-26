@@ -1,4 +1,4 @@
-From d2a52229e3f8d23f27adfe7c1cda32d500866be0 Mon Sep 17 00:00:00 2001
+From f4882dda49fa92df8486f8d2d88e8d724a19d16c Mon Sep 17 00:00:00 2001
 From: csagan5 <32685696+csagan5@users.noreply.github.com>
 Date: Tue, 25 May 2021 19:46:14 +0200
 Subject: [PATCH 11/13] Add flag to disable external intent requests
@@ -31,7 +31,7 @@ License: GPL-3.0-only - https://spdx.org/licenses/GPL-3.0-only.html
  create mode 100644 cromite_flags/chrome/browser/flags/android/chrome_feature_list_cc/Add-flag-to-disable-external-intent-requests.inc
 
 diff --git a/chrome/android/java/res/xml/privacy_preferences.xml b/chrome/android/java/res/xml/privacy_preferences.xml
-index dc88c05641bbf..5a7474917e199 100644
+index a5141b35b8c39..cbb00a3079921 100644
 --- a/chrome/android/java/res/xml/privacy_preferences.xml
 +++ b/chrome/android/java/res/xml/privacy_preferences.xml
 @@ -47,6 +47,12 @@ found in the LICENSE file.
@@ -48,7 +48,7 @@ index dc88c05641bbf..5a7474917e199 100644
          android:key="security_section"
        android:title="@string/security_section_title" />
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabDelegateFactory.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabDelegateFactory.java
-index 61a38ab7ee6ea..898b4bbd98ec6 100644
+index 45faf65f2c037..ee4c90fdfd163 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabDelegateFactory.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabDelegateFactory.java
 @@ -48,6 +48,7 @@ import org.chromium.chrome.browser.ephemeraltab.EphemeralTabCoordinator;
@@ -59,7 +59,7 @@ index 61a38ab7ee6ea..898b4bbd98ec6 100644
  import org.chromium.chrome.browser.fullscreen.BrowserControlsManager;
  import org.chromium.chrome.browser.fullscreen.FullscreenManager;
  import org.chromium.chrome.browser.init.ChromeActivityNativeDelegate;
-@@ -194,6 +195,7 @@ public class CustomTabDelegateFactory implements TabDelegateFactory {
+@@ -195,6 +196,7 @@ public class CustomTabDelegateFactory implements TabDelegateFactory {
  
          @Override
          public boolean shouldDisableAllExternalIntents() {
@@ -68,7 +68,7 @@ index 61a38ab7ee6ea..898b4bbd98ec6 100644
          }
  
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/externalnav/ExternalNavigationDelegateImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/externalnav/ExternalNavigationDelegateImpl.java
-index a054605c8ed94..2c4d6d16916b3 100644
+index 783966d360141..d7f4ba5fb5202 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/externalnav/ExternalNavigationDelegateImpl.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/externalnav/ExternalNavigationDelegateImpl.java
 @@ -30,6 +30,7 @@ import org.chromium.base.ResettersForTesting;
@@ -78,8 +78,8 @@ index a054605c8ed94..2c4d6d16916b3 100644
 +import org.chromium.chrome.browser.flags.cromite.sAllowExternalIntentRequests;
  import org.chromium.chrome.browser.IntentHandler;
  import org.chromium.chrome.browser.actor.ActorKeyedServiceFactory;
- import org.chromium.chrome.browser.browserservices.intents.WebappConstants;
-@@ -155,7 +156,8 @@ public class ExternalNavigationDelegateImpl implements ExternalNavigationDelegat
+ import org.chromium.chrome.browser.browserservices.TwaValidator;
+@@ -156,7 +157,8 @@ public class ExternalNavigationDelegateImpl implements ExternalNavigationDelegat
      @Override
      public boolean shouldDisableExternalIntentRequestsForUrl(
              ExternalNavigationParams params, Intent intent) {
@@ -89,7 +89,7 @@ index a054605c8ed94..2c4d6d16916b3 100644
      }
  
      @Override
-@@ -376,7 +378,7 @@ public class ExternalNavigationDelegateImpl implements ExternalNavigationDelegat
+@@ -377,7 +379,7 @@ public class ExternalNavigationDelegateImpl implements ExternalNavigationDelegat
                  && params.isInitialNavigationInFrame()
                  // TODO(crbug.com/452537438): Figure out a better way to check whether we are in
                  // desktop windowing mode or if the device can enter desktop windowing mode.
@@ -153,10 +153,10 @@ index 0000000000000..02a3d03423d8b
 +    </message>
 +</grit-part>
 diff --git a/components/external_intents/android/external_intents_features.cc b/components/external_intents/android/external_intents_features.cc
-index f1bd9ba3879bf..614246c512e18 100644
+index 9cdec2318b2fb..d918823b95fdf 100644
 --- a/components/external_intents/android/external_intents_features.cc
 +++ b/components/external_intents/android/external_intents_features.cc
-@@ -36,8 +36,14 @@ BASE_FEATURE(kDontClobberTabsWithChromeAppId, base::FEATURE_ENABLED_BY_DEFAULT);
+@@ -38,8 +38,14 @@ BASE_FEATURE(kDontClobberTabsWithChromeAppId, base::FEATURE_ENABLED_BY_DEFAULT);
  BASE_FEATURE(kWebApkSelfOwnedRendererNavLaunch,
               base::FEATURE_ENABLED_BY_DEFAULT);
  
@@ -172,7 +172,7 @@ index f1bd9ba3879bf..614246c512e18 100644
  }
  
 diff --git a/components/external_intents/android/external_intents_features.h b/components/external_intents/android/external_intents_features.h
-index 0e70b081252e5..e16ef72097a96 100644
+index d9cf2a1e43428..99260bb36bf6f 100644
 --- a/components/external_intents/android/external_intents_features.h
 +++ b/components/external_intents/android/external_intents_features.h
 @@ -9,6 +9,7 @@
@@ -180,14 +180,14 @@ index 0e70b081252e5..e16ef72097a96 100644
  namespace external_intents {
  
 +BASE_DECLARE_FEATURE(kIntentBlockExternalFormRedirectsNoGesture);
+ BASE_DECLARE_FEATURE(kExternalIntentFilter);
  BASE_DECLARE_FEATURE(kExternalNavigationDebugLogs);
  BASE_DECLARE_FEATURE(kDontClobberTabsWithChromeAppId);
- BASE_DECLARE_FEATURE(kWebApkSelfOwnedRendererNavLaunch);
 diff --git a/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalIntentsFeatures.java b/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalIntentsFeatures.java
-index dd6a62596bce9..39bffff58deea 100644
+index 57542213ea316..8549d9d1e7fd3 100644
 --- a/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalIntentsFeatures.java
 +++ b/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalIntentsFeatures.java
-@@ -19,6 +19,12 @@ import org.chromium.build.annotations.NullMarked;
+@@ -21,6 +21,12 @@ import org.chromium.build.annotations.NullMarked;
  @JNINamespace("external_intents")
  @NullMarked
  public class ExternalIntentsFeatures {
@@ -201,7 +201,7 @@ index dd6a62596bce9..39bffff58deea 100644
      public static final String DONT_CLOBBER_TABS_WITH_CHROME_APP_ID_NAME =
              "DontClobberTabsWithChromeAppId";
 diff --git a/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java b/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java
-index 52dbae7c0aae8..b0e41ca5c1347 100644
+index c1e98f1b7a83c..a16d36462d43e 100644
 --- a/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java
 +++ b/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java
 @@ -1902,6 +1902,12 @@ public class ExternalNavigationHandler implements ExternalNavigationHelper {
@@ -217,7 +217,7 @@ index 52dbae7c0aae8..b0e41ca5c1347 100644
      private OverrideUrlLoadingResult shouldOverrideUrlLoadingInternal(
              ExternalNavigationParams params,
              Intent targetIntent,
-@@ -1981,6 +1987,21 @@ public class ExternalNavigationHandler implements ExternalNavigationHelper {
+@@ -1987,6 +1993,21 @@ public class ExternalNavigationHandler implements ExternalNavigationHelper {
              return OverrideUrlLoadingResult.forNoOverride();
          }
  

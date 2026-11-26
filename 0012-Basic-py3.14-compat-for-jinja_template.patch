@@ -1,4 +1,4 @@
-From ea3fae4e69f10401d1a2a44d29c5029cb20ca022 Mon Sep 17 00:00:00 2001
+From 7e524bdabdd6c1bfb9afec19232ca981e643e2a2 Mon Sep 17 00:00:00 2001
 From: "Kevin F. Haggerty" <haggertk@lineageos.org>
 Date: Sat, 6 Jun 2026 10:22:21 -0600
 Subject: [PATCH 12/13] Basic py3.14 compat for jinja_template

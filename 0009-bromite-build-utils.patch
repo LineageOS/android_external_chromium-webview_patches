@@ -1,7 +1,7 @@
-From a9203a6eb56cb1160d6655d01c31692b0e161443 Mon Sep 17 00:00:00 2001
+From 29a3211beb697c5b7e66c9e8ef9b46018d9e75d9 Mon Sep 17 00:00:00 2001
 From: uazo <uazo@users.noreply.github.com>
 Date: Fri, 9 Jun 2023 15:11:46 +0000
-Subject: [PATCH 09/13] bromite build utils
+Subject: [PATCH 09/12] bromite build utils
 
 ---
  build/android/gyp/java_cpp_enum.py            |  34 +++++-
@@ -135,10 +135,10 @@ index b5ea2b81e9856..3f915fa66e556 100755
  
  
 diff --git a/build/android/gyp/util/build_utils.py b/build/android/gyp/util/build_utils.py
-index 4438a2748bbbe..5ccfb1fc7a5ee 100644
+index b3cf357c4e2fe..228322eb8c944 100644
 --- a/build/android/gyp/util/build_utils.py
 +++ b/build/android/gyp/util/build_utils.py
-@@ -454,4 +454,27 @@ def ReadSourcesList(sources_list_file_name):
+@@ -481,7 +481,30 @@ def ReadSourcesList(sources_list_file_name):
      Note that this function should not be used to parse response files.
      """
      with open(sources_list_file_name, encoding='utf-8') as f:
@@ -167,7 +167,9 @@ index 4438a2748bbbe..5ccfb1fc7a5ee 100644
 +                     and not f.endswith('.java.tmpl')]
 +
 +        return files
-\ No newline at end of file
+ 
+ 
+ @functools.cache
 diff --git a/build/bromite/bromite_utils.gni b/build/bromite/bromite_utils.gni
 new file mode 100644
 index 0000000000000..114b812e4c4be
@@ -438,20 +440,20 @@ index 0000000000000..cfaccd9373e45
 +../../zip_helpers.py
 +java_bromite_impl.py
 diff --git a/build/config/BUILDCONFIG.gn b/build/config/BUILDCONFIG.gn
-index 7e5ebec4198e7..4868ca43ee3f6 100644
+index 4e1a4d6bb7fa8..518d4586aaa1e 100644
 --- a/build/config/BUILDCONFIG.gn
 +++ b/build/config/BUILDCONFIG.gn
-@@ -892,3 +892,5 @@ if (is_component_build) {
+@@ -894,3 +894,5 @@ if (is_component_build) {
  set_defaults("component") {
    configs = default_component_configs
  }
 +
 +import("//build/bromite/bromite_utils.gni")
 diff --git a/build/config/android/rules.gni b/build/config/android/rules.gni
-index e36929c35a0fb..612d611565fbf 100644
+index 23d44688d36f2..b93f6c3e36f80 100644
 --- a/build/config/android/rules.gni
 +++ b/build/config/android/rules.gni
-@@ -236,6 +236,10 @@ if (!is_robolectric && enable_java_templates) {
+@@ -238,6 +238,10 @@ if (!is_robolectric && enable_java_templates) {
        _rebased_sources = rebase_path(invoker.sources, root_build_dir)
  
        args = [ "--srcjar=$_rebased_srcjar_path" ] + _rebased_sources
@@ -462,20 +464,20 @@ index e36929c35a0fb..612d611565fbf 100644
        outputs = [ _srcjar_path ]
      }
    }
-@@ -290,7 +294,7 @@ if (!is_robolectric && enable_java_templates) {
+@@ -292,7 +296,7 @@ if (!is_robolectric && enable_java_templates) {
    #   my.java.package.
    template("java_cpp_strings") {
-     action_with_pydeps(target_name) {
+     python_action(target_name) {
 -      forward_variables_from(invoker, TESTONLY_AND_VISIBILITY + [ "sources" ])
 +      forward_variables_from(invoker, TESTONLY_AND_VISIBILITY + [ "sources", "deps" ])
  
        # The sources aren't compiled so don't check their dependencies.
        check_includes = false
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/accessibility/settings/ChromeAccessibilitySettingsDelegate.java b/chrome/android/java/src/org/chromium/chrome/browser/accessibility/settings/ChromeAccessibilitySettingsDelegate.java
-index 8dbd2eb021adb..147fe322424c9 100644
+index 67b9419b8f630..22ec2f8630cea 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/accessibility/settings/ChromeAccessibilitySettingsDelegate.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/accessibility/settings/ChromeAccessibilitySettingsDelegate.java
-@@ -19,6 +19,11 @@ import org.chromium.components.user_prefs.UserPrefs;
+@@ -22,6 +22,11 @@ import org.chromium.components.user_prefs.UserPrefs;
  import org.chromium.components.web_distiller.core.DistilledPagePrefs;
  import org.chromium.content_public.browser.BrowserContextHandle;
  
@@ -488,7 +490,7 @@ index 8dbd2eb021adb..147fe322424c9 100644
  @NullMarked
  public class ChromeAccessibilitySettingsDelegate implements AccessibilitySettingsDelegate {
 diff --git a/chrome/browser/flags/BUILD.gn b/chrome/browser/flags/BUILD.gn
-index 592cf245fb8c1..7604d46172521 100644
+index c83c26ec8df53..9f26451b5189b 100644
 --- a/chrome/browser/flags/BUILD.gn
 +++ b/chrome/browser/flags/BUILD.gn
 @@ -8,7 +8,8 @@ import("//extensions/buildflags/buildflags.gni")
@@ -693,7 +695,7 @@ index 0000000000000..e3ed27bc71054
 +    }
 +}
 diff --git a/mojo/public/tools/mojom/mojom_parser.py b/mojo/public/tools/mojom/mojom_parser.py
-index a6cf62db60b76..b54da93cd445f 100755
+index eb6c84ef475f0..13d8a05113f4f 100755
 --- a/mojo/public/tools/mojom/mojom_parser.py
 +++ b/mojo/public/tools/mojom/mojom_parser.py
 @@ -19,6 +19,7 @@ import os
@@ -704,7 +706,7 @@ index a6cf62db60b76..b54da93cd445f 100755
  from collections import defaultdict
  
  from mojom.generate import module
-@@ -202,14 +203,33 @@ def _CollectAllowedImportsFromBuildMetadata(build_metadata_filename):
+@@ -203,14 +204,33 @@ def _CollectAllowedImportsFromBuildMetadata(build_metadata_filename):
    return allowed_imports
  
  
@@ -740,7 +742,7 @@ index a6cf62db60b76..b54da93cd445f 100755
      conditional_features.RemoveDisabledDefinitions(ast, enabled_features)
      return mojom_abspath, ast
  
-@@ -335,7 +355,7 @@ def _ParseMojoms(
+@@ -336,7 +356,7 @@ def _ParseMojoms(
  
    logging.info('Parsing %d .mojom into ASTs', len(mojom_files_to_parse))
    map_args = (
@@ -788,10 +790,10 @@ index 6a9f69e8c14f8..03d16ada29366 100755
      if self.debug:
        print("End parsing of element %s" % name)
 diff --git a/tools/grit/grit_rule.gni b/tools/grit/grit_rule.gni
-index 419bd3e56bddb..188aa40d8c67e 100644
+index 6f75cf65092a6..181c29f93b86e 100644
 --- a/tools/grit/grit_rule.gni
 +++ b/tools/grit/grit_rule.gni
-@@ -365,7 +365,7 @@ template("grit") {
+@@ -400,7 +400,7 @@ template("grit") {
        _gritdeps_lines = read_file(invoker.gritdeps, "list lines")
        _gritdeps_entries = filter_exclude(_gritdeps_lines, [ "#*" ])
        inputs += rebase_path(_gritdeps_entries, ".", "//")

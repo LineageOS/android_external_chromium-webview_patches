@@ -1,7 +1,7 @@
-From f10716cb34f2305d4161ab70a43dde5feea26766 Mon Sep 17 00:00:00 2001
+From c8e7cb96f5d25baedda4e28e0b85f27001c6031f Mon Sep 17 00:00:00 2001
 From: Daniel Micay <danielmicay@gmail.com>
 Date: Thu, 10 Dec 2020 10:09:18 -0500
-Subject: [PATCH 06/13] disable WebView variations support
+Subject: [PATCH 06/12] disable WebView variations support
 
 ---
  .../android_webview/variations/VariationsSeedLoader.java        | 2 --

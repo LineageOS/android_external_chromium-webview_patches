@@ -1,7 +1,7 @@
-From 32b4d47d6f7d963053d513dc88763a469b4fe08b Mon Sep 17 00:00:00 2001
+From bf3959ba79c3ea6cef8209b70d615b33579a6107 Mon Sep 17 00:00:00 2001
 From: "Kevin F. Haggerty" <haggertk@lineageos.org>
 Date: Sat, 2 Mar 2024 08:55:45 -0700
-Subject: [PATCH 08/13] Revert "Allow uses-library android.ext.adservices"
+Subject: [PATCH 08/12] Revert "Allow uses-library android.ext.adservices"
 
 This reverts commit 0c3ae92dd16b763625a4d8c3f05012d9813dee2d.
 ---
@@ -16,10 +16,10 @@ This reverts commit 0c3ae92dd16b763625a4d8c3f05012d9813dee2d.
  create mode 100644 third_party/androidx/0_privacysandbox_AndroidManifest.xml
 
 diff --git a/android_webview/expectations/system_webview_32_64_bundle.AndroidManifest.expected b/android_webview/expectations/system_webview_32_64_bundle.AndroidManifest.expected
-index 0330f640d9e07..cb8b1ae92fca7 100644
+index fdfe505b1c6d6..0ec1a5b5d6dcb 100644
 --- a/android_webview/expectations/system_webview_32_64_bundle.AndroidManifest.expected
 +++ b/android_webview/expectations/system_webview_32_64_bundle.AndroidManifest.expected
-@@ -204,7 +204,6 @@
+@@ -215,7 +215,6 @@
          android:process=":sandboxed_process1"
          android:visibleToInstantApps="true">
      </service>  # DIFF-ANCHOR: 76d1ccf8
@@ -28,10 +28,10 @@ index 0330f640d9e07..cb8b1ae92fca7 100644
      <uses-library android:name="androidx.window.extensions" android:required="false"/>
    </application>
 diff --git a/android_webview/expectations/system_webview_32_bundle.AndroidManifest.expected b/android_webview/expectations/system_webview_32_bundle.AndroidManifest.expected
-index 6c4ced6e25e8f..e71c8cc2aa4a6 100644
+index c613dcb58e413..0d99f9457addb 100644
 --- a/android_webview/expectations/system_webview_32_bundle.AndroidManifest.expected
 +++ b/android_webview/expectations/system_webview_32_bundle.AndroidManifest.expected
-@@ -203,7 +203,6 @@
+@@ -214,7 +214,6 @@
          android:process=":sandboxed_process1"
          android:visibleToInstantApps="true">
      </service>  # DIFF-ANCHOR: 76d1ccf8
@@ -40,10 +40,10 @@ index 6c4ced6e25e8f..e71c8cc2aa4a6 100644
      <uses-library android:name="androidx.window.extensions" android:required="false"/>
    </application>
 diff --git a/android_webview/expectations/system_webview_64_32_bundle.AndroidManifest.expected b/android_webview/expectations/system_webview_64_32_bundle.AndroidManifest.expected
-index 184ed3e2c92dc..13b0f0fe15596 100644
+index f2d52431d378b..bbe3bc345bc92 100644
 --- a/android_webview/expectations/system_webview_64_32_bundle.AndroidManifest.expected
 +++ b/android_webview/expectations/system_webview_64_32_bundle.AndroidManifest.expected
-@@ -203,7 +203,6 @@
+@@ -214,7 +214,6 @@
          android:process=":sandboxed_process1"
          android:visibleToInstantApps="true">
      </service>  # DIFF-ANCHOR: 76d1ccf8
@@ -52,10 +52,10 @@ index 184ed3e2c92dc..13b0f0fe15596 100644
      <uses-library android:name="androidx.window.extensions" android:required="false"/>
    </application>
 diff --git a/android_webview/expectations/system_webview_64_bundle.AndroidManifest.expected b/android_webview/expectations/system_webview_64_bundle.AndroidManifest.expected
-index 068acab7fd111..47f33286d0b7c 100644
+index 9b7d424146498..f58df953dbe11 100644
 --- a/android_webview/expectations/system_webview_64_bundle.AndroidManifest.expected
 +++ b/android_webview/expectations/system_webview_64_bundle.AndroidManifest.expected
-@@ -203,7 +203,6 @@
+@@ -214,7 +214,6 @@
          android:process=":sandboxed_process1"
          android:visibleToInstantApps="true">
      </service>  # DIFF-ANCHOR: 76d1ccf8
@@ -100,10 +100,10 @@ index 0000000000000..da6c78ff7b0cc
 +    </application>
 +</manifest>
 diff --git a/third_party/androidx/customizations.gni b/third_party/androidx/customizations.gni
-index 4d99d9e13fef1..d92826cc78404 100644
+index e335ae164fff2..eec8d75814e9b 100644
 --- a/third_party/androidx/customizations.gni
 +++ b/third_party/androidx/customizations.gni
-@@ -117,6 +117,9 @@ template("_androidx_prebuilt") {
+@@ -115,6 +115,9 @@ template("_androidx_prebuilt") {
        # Replace broad library -keep rules with a more limited set in
        # chrome/android/java/proguard.flags instead.
        ignore_proguard_configs = true

@@ -1,7 +1,7 @@
-From fb2bd101e11179541adafe0e0f8768332e221860 Mon Sep 17 00:00:00 2001
+From 499f7b8b871138c469672de2672d529d2ce6c81d Mon Sep 17 00:00:00 2001
 From: Daniel Micay <danielmicay@gmail.com>
 Date: Tue, 1 Dec 2020 00:56:57 -0500
-Subject: [PATCH 04/13] disable autofill server communication by default
+Subject: [PATCH 04/12] disable autofill server communication by default
 
 ---
  components/autofill/core/common/autofill_debug_features.cc | 2 +-

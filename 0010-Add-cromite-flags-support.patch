@@ -1,7 +1,7 @@
-From 69f45b0d5504c49734a895962eff87acfda8761a Mon Sep 17 00:00:00 2001
+From 2c4438eb83842a7b4257fe68e6042e74e8e8f030 Mon Sep 17 00:00:00 2001
 From: uazo <uazo@users.noreply.github.com>
 Date: Sat, 18 Nov 2023 09:41:28 +0000
-Subject: [PATCH 10/13] Add cromite flags support
+Subject: [PATCH 10/12] Add cromite flags support
 
 Add SET_CROMITE_FEATURE_ENABLED*, SET_CROMITE_FEATURE_DISABLED*
 and CROMITE_FEATURE macros, logic has been adapted from that found
@@ -27,9 +27,8 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  .../java/res/xml/privacy_preferences.xml      |   4 +
  .../homepage/settings/HomepageSettings.java   |   2 +-
  .../privacy/settings/PrivacySettings.java     |   2 +-
- .../settings/FragmentDependencyProvider.java  |  10 +-
+ .../settings/FragmentDependencyProvider.java  |  12 +-
  .../browser/settings/SettingsActivity.java    |  43 ++++-
- .../settings/SettingsHostFragment.java        |   2 +-
  .../SettingsPageFragmentDelegateImpl.java     |   3 +-
  .../tracing/settings/DeveloperSettings.java   |   5 +-
  chrome/browser/about_flags.cc                 |  11 ++
@@ -112,7 +111,7 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  third_party/blink/public/common/features.h    |   1 +
  ui/base/ui_base_features.cc                   |   1 +
  ui/base/ui_base_features.h                    |   1 +
- 98 files changed, 904 insertions(+), 32 deletions(-)
+ 97 files changed, 904 insertions(+), 32 deletions(-)
  create mode 100644 base/android/java/src/org/chromium/base/ImmutableFlagWithDefault.java
  create mode 100644 chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/cromite/include_all_directory.java
  create mode 100644 chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/cromite/java_template/CromiteCachedFlag.java.tmpl
@@ -148,10 +147,10 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  create mode 100755 cromite_flags/ui/base/features_h/placeholder.txt
 
 diff --git a/base/BUILD.gn b/base/BUILD.gn
-index 76fb572811d09..3b36ebfb7e528 100644
+index ce01ff2a30de7..a9d7017448893 100644
 --- a/base/BUILD.gn
 +++ b/base/BUILD.gn
-@@ -247,6 +247,8 @@ source_set("asan_raw_ptr_service") {
+@@ -251,6 +251,8 @@ source_set("asan_raw_ptr_service") {
  # This does not include test code (test support and anything in the test
  # directory) which should use source_set as is recommended for GN targets).
  component("base") {
@@ -169,7 +168,7 @@ index 76fb572811d09..3b36ebfb7e528 100644
      ":base64_rust_shim",
      ":check_version_internal",
      "//base/allocator:buildflags",
-@@ -5444,6 +5446,7 @@ if (is_android) {
+@@ -5533,6 +5535,7 @@ if (is_android) {
        "android/java/src/org/chromium/base/Flag.java",
        "android/java/src/org/chromium/base/MutableBooleanParamWithSafeDefault.java",
        "android/java/src/org/chromium/base/MutableFlagWithSafeDefault.java",
@@ -178,10 +177,10 @@ index 76fb572811d09..3b36ebfb7e528 100644
        "android/java/src/org/chromium/base/MutableParamWithSafeDefault.java",
      ]
 diff --git a/base/android/feature_map.cc b/base/android/feature_map.cc
-index e1f63087856a6..e9b5fbd46b499 100644
+index fcc2b4e74ac41..10165a33df074 100644
 --- a/base/android/feature_map.cc
 +++ b/base/android/feature_map.cc
-@@ -120,6 +120,11 @@ const FeatureParam<std::string>* FeatureMap::FindStringParamExposedToJava(
+@@ -117,6 +117,11 @@ const FeatureParam<std::string>* FeatureMap::FindStringParamExposedToJava(
  
  static bool JNI_FeatureMap_IsEnabled(int64_t jfeature_map,
                                       const std::string& feature_name) {
@@ -390,7 +389,7 @@ index 4dcc9d8c7ac35..9d5dd39998299 100644
 +
  #endif  // BASE_FEATURE_H_
 diff --git a/base/feature_list.cc b/base/feature_list.cc
-index 735fad0ac9a8b..094184843d0fc 100644
+index ecf11817c67fe..fba9d573a65e7 100644
 --- a/base/feature_list.cc
 +++ b/base/feature_list.cc
 @@ -46,6 +46,31 @@
@@ -425,7 +424,7 @@ index 735fad0ac9a8b..094184843d0fc 100644
  namespace {
  
  // Pointer to the FeatureList instance singleton that was set via
-@@ -877,6 +902,46 @@ bool FeatureList::IsEnabled(const Feature& feature) {
+@@ -888,6 +913,46 @@ bool FeatureList::IsEnabled(const Feature& feature) {
    return g_feature_list_instance->IsFeatureEnabled(feature);
  }
  
@@ -472,7 +471,7 @@ index 735fad0ac9a8b..094184843d0fc 100644
  // static
  bool FeatureList::IsValidFeatureOrFieldTrialName(std::string_view name) {
    return IsStringASCII(name) && name.find_first_of(",<*") == std::string::npos;
-@@ -1182,6 +1247,17 @@ void FeatureList::RegisterFeatureAccess(
+@@ -1193,6 +1258,17 @@ void FeatureList::RegisterFeatureAccess(
  
  void FeatureList::FinalizeInitialization() {
    DCHECK(!initialized_);
@@ -554,7 +553,7 @@ index a36b0f6ab2b81..9b153995deb24 100644
      <!-- These constants were chosen empirically for their visually pleasant behavior.
           Contact tedchoc@chromium.org or dtrainor@chromium.org for questions about
 diff --git a/chrome/android/java/res/xml/privacy_preferences.xml b/chrome/android/java/res/xml/privacy_preferences.xml
-index 5c4464c45d620..a5141b35b8c39 100644
+index 2f0fa574af293..5ac486c1c5518 100644
 --- a/chrome/android/java/res/xml/privacy_preferences.xml
 +++ b/chrome/android/java/res/xml/privacy_preferences.xml
 @@ -28,6 +28,10 @@ found in the LICENSE file.
@@ -582,10 +581,10 @@ index d6524eb726dc9..e026c0435a313 100644
  
          mPageTitle.set(getString(R.string.options_homepage_title));
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
-index 512f512a828d6..a6e902f77d5b2 100644
+index d3a2a02759273..284a7186cd6c0 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
-@@ -138,7 +138,7 @@ public class PrivacySettings extends ChromeBaseSettingsFragment
+@@ -141,7 +141,7 @@ public class PrivacySettings extends ChromeBaseSettingsFragment
      }
  
      @Override
@@ -595,7 +594,7 @@ index 512f512a828d6..a6e902f77d5b2 100644
  
          SettingsUtils.addPreferencesFromResource(this, R.xml.privacy_preferences);
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/FragmentDependencyProvider.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/FragmentDependencyProvider.java
-index 446b968619275..235e475f0ca83 100644
+index 3e444cc051906..d7d51ffc116ab 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/settings/FragmentDependencyProvider.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/FragmentDependencyProvider.java
 @@ -11,6 +11,7 @@ import android.os.Bundle;
@@ -605,8 +604,8 @@ index 446b968619275..235e475f0ca83 100644
 +import java.util.function.Supplier;
  import org.chromium.base.supplier.MonotonicObservableSupplier;
  import org.chromium.base.supplier.OneshotSupplier;
- import org.chromium.build.annotations.NullMarked;
-@@ -80,6 +81,7 @@ public class FragmentDependencyProvider extends FragmentManager.FragmentLifecycl
+ import org.chromium.base.supplier.OneshotSupplierImpl;
+@@ -83,6 +84,7 @@ public class FragmentDependencyProvider extends FragmentManager.FragmentLifecycl
      // TODO(crbug.com/469772349): Simplify to Supplier<@Nullable ModalDialogManagerSupplier>
      private final MonotonicObservableSupplier<ModalDialogManager> mModalDialogManagerSupplier;
      private final Supplier<@Nullable SettingsSearchCoordinator> mSearchCoordinatorSupplier;
@@ -614,7 +613,7 @@ index 446b968619275..235e475f0ca83 100644
  
      /**
       * Whether settings is being shown in a tab. Injected by the host so that the value stays
-@@ -97,7 +99,8 @@ public class FragmentDependencyProvider extends FragmentManager.FragmentLifecycl
+@@ -107,7 +109,8 @@ public class FragmentDependencyProvider extends FragmentManager.FragmentLifecycl
              OneshotSupplier<SnackbarManager> snackbarManagerSupplier,
              OneshotSupplier<BottomSheetController> bottomSheetControllerSupplier,
              MonotonicObservableSupplier<ModalDialogManager> modalDialogManagerSupplier,
@@ -624,7 +623,7 @@ index 446b968619275..235e475f0ca83 100644
          mActivity = activity;
          mShownInTab = shownInTab;
          mProfile = profile;
-@@ -107,6 +110,7 @@ public class FragmentDependencyProvider extends FragmentManager.FragmentLifecycl
+@@ -117,6 +120,7 @@ public class FragmentDependencyProvider extends FragmentManager.FragmentLifecycl
          mBottomSheetControllerSupplier = bottomSheetControllerSupplier;
          mModalDialogManagerSupplier = modalDialogManagerSupplier;
          mSearchCoordinatorSupplier = searchCoordinatorSupplier;
@@ -632,7 +631,16 @@ index 446b968619275..235e475f0ca83 100644
      }
  
      @Override
-@@ -118,6 +122,10 @@ public class FragmentDependencyProvider extends FragmentManager.FragmentLifecycl
+@@ -150,7 +154,7 @@ public class FragmentDependencyProvider extends FragmentManager.FragmentLifecycl
+                         snackbarManagerSupplier,
+                         bottomSheetControllerSupplier,
+                         modalDialogManagerSupplier,
+-                        SupplierUtils.ofNull());
++                        SupplierUtils.ofNull(), SupplierUtils.ofNull());
+         provider.mPendingWindowAndroidSupplier = windowAndroidSupplier;
+         provider.mPendingSnackbarManagerSupplier = snackbarManagerSupplier;
+         provider.mPendingBottomSheetControllerSupplier = bottomSheetControllerSupplier;
+@@ -193,6 +197,10 @@ public class FragmentDependencyProvider extends FragmentManager.FragmentLifecycl
      /** Attaches dependencies to a fragment. */
      public void attachDependencies(FragmentManager fragmentManager, Fragment fragment) {
          // Common dependencies attachments.
@@ -644,7 +652,7 @@ index 446b968619275..235e475f0ca83 100644
              profileDependentSetting.setProfile(mProfile);
          }
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
-index b63756ead3cb0..b7137069015e4 100644
+index 5d0f35fc2e7e4..142476373e15a 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
 @@ -11,6 +11,7 @@ import static org.chromium.chrome.browser.settings.SettingsIntentUtil.EXTRA_SHOW
@@ -731,24 +739,11 @@ index b63756ead3cb0..b7137069015e4 100644
                  /* recursive= */ true);
          fragmentManager.registerFragmentLifecycleCallbacks(
                  new WideDisplayPaddingApplier(
-diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsHostFragment.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsHostFragment.java
-index 742bfcf14409d..1a73b50d8c42f 100644
---- a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsHostFragment.java
-+++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsHostFragment.java
-@@ -272,7 +272,7 @@ public class SettingsHostFragment extends Fragment
-                 snackbarSupplier,
-                 bottomSheetSupplier,
-                 modalDialogSupplier,
--                SupplierUtils.ofNull());
-+                SupplierUtils.ofNull(), SupplierUtils.ofNull());
-     }
- 
-     @Override
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsPageFragmentDelegateImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsPageFragmentDelegateImpl.java
-index 4d3751f3acf04..4cb2c5a09cf20 100644
+index df4e23f95e7f3..a685d533691e8 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsPageFragmentDelegateImpl.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsPageFragmentDelegateImpl.java
-@@ -265,7 +265,8 @@ public class SettingsPageFragmentDelegateImpl
+@@ -270,7 +270,8 @@ public class SettingsPageFragmentDelegateImpl
                          snackbarSupplier,
                          bottomSheetSupplier,
                          mModalDialogSupplier,
@@ -782,10 +777,10 @@ index fc8ecbcf1ce8d..30cfb27a70210 100644
  
          if (shouldRemoveBetaStableHint()) {
 diff --git a/chrome/browser/about_flags.cc b/chrome/browser/about_flags.cc
-index 5a8058465923b..7822fe977101e 100644
+index d5a0ff7244475..cabffb085902d 100644
 --- a/chrome/browser/about_flags.cc
 +++ b/chrome/browser/about_flags.cc
-@@ -436,6 +436,10 @@ using flags_ui::kOsLinux;
+@@ -430,6 +430,10 @@ using flags_ui::kOsLinux;
  using flags_ui::kOsMac;
  using flags_ui::kOsWin;
  
@@ -796,7 +791,7 @@ index 5a8058465923b..7822fe977101e 100644
  namespace about_flags {
  
  namespace {
-@@ -5142,6 +5146,10 @@ const FeatureEntry::FeatureVariation kMenuSimplificationVariations[] = {
+@@ -4898,6 +4902,10 @@ const FeatureEntry::FeatureVariation kMenuSimplificationVariations[] = {
      {"glic section above save", kMenuSimplificationGlicSearchAboveSaveAndPrint,
       nullptr}};
  
@@ -807,7 +802,7 @@ index 5a8058465923b..7822fe977101e 100644
  #if !BUILDFLAG(IS_ANDROID)
  const FeatureEntry::FeatureParam kDictationEvalModeParam[] = {
      {"eval_mode", "true"}};
-@@ -5363,6 +5371,9 @@ constexpr char kEnterpriseIsolatedModeInternalName[] =
+@@ -5119,6 +5127,9 @@ constexpr char kEnterpriseIsolatedModeInternalName[] =
  const FeatureEntry kFeatureEntries[] = {
  // Include generated flags for flag unexpiry; see //docs/flag_expiry.md and
  // //tools/flags/generate_unexpire_flags.py.
@@ -818,20 +813,20 @@ index 5a8058465923b..7822fe977101e 100644
  #include "chrome/browser/unexpire_flags_gen.inc"
      {switches::kEnableBenchmarking, flag_descriptions::kEnableBenchmarkingName,
 diff --git a/chrome/browser/browser_features.cc b/chrome/browser/browser_features.cc
-index 9eb92261f2189..2d43f2ed9a177 100644
+index e10ec800c5cef..e76bb31115cab 100644
 --- a/chrome/browser/browser_features.cc
 +++ b/chrome/browser/browser_features.cc
-@@ -212,4 +212,5 @@ const base::FeatureParam<base::TimeDelta>
+@@ -207,4 +207,5 @@ const base::FeatureParam<base::TimeDelta>
  // show both in Chrome Tabs and Windows.
  BASE_FEATURE(kRemovalOfIWAsFromTabCapture, base::FEATURE_ENABLED_BY_DEFAULT);
  
 +#include "cromite_flags/chrome_browser_browser_features_cc.inc"
  }  // namespace features
 diff --git a/chrome/browser/browser_features.h b/chrome/browser/browser_features.h
-index 6689a6034bc84..e706ee2d7961c 100644
+index ff134107bee94..ce36389290b9a 100644
 --- a/chrome/browser/browser_features.h
 +++ b/chrome/browser/browser_features.h
-@@ -114,6 +114,7 @@ BASE_DECLARE_FEATURE(kRemovalOfIWAsFromTabCapture);
+@@ -110,6 +110,7 @@ BASE_DECLARE_FEATURE(kRemovalOfIWAsFromTabCapture);
  // module, e.g.
  // //chrome/browser/<foo_module>/features.h
  //
@@ -840,7 +835,7 @@ index 6689a6034bc84..e706ee2d7961c 100644
  
  #endif  // CHROME_BROWSER_BROWSER_FEATURES_H_
 diff --git a/chrome/browser/flags/BUILD.gn b/chrome/browser/flags/BUILD.gn
-index 7604d46172521..a7034a742fd5d 100644
+index 9f26451b5189b..057cc5b833e88 100644
 --- a/chrome/browser/flags/BUILD.gn
 +++ b/chrome/browser/flags/BUILD.gn
 @@ -14,9 +14,14 @@ android_library("java") {
@@ -881,10 +876,10 @@ index 7604d46172521..a7034a742fd5d 100644
    sources = [ "android/chrome_feature_list.cc" ]
    class_name = "org.chromium.chrome.browser.flags.ChromeFeatures"
 diff --git a/chrome/browser/flags/android/chrome_feature_list.cc b/chrome/browser/flags/android/chrome_feature_list.cc
-index 29f18f21f70cc..7c743b8cc2a4f 100644
+index 96dff19799132..a3023060a8ea6 100644
 --- a/chrome/browser/flags/android/chrome_feature_list.cc
 +++ b/chrome/browser/flags/android/chrome_feature_list.cc
-@@ -1105,6 +1105,7 @@ BASE_FEATURE_PARAM(int,
+@@ -1100,6 +1100,7 @@ BASE_FEATURE_PARAM(int,
  
  // clang-format on
  
@@ -893,10 +888,10 @@ index 29f18f21f70cc..7c743b8cc2a4f 100644
  }  // namespace chrome
  
 diff --git a/chrome/browser/flags/android/chrome_feature_list.h b/chrome/browser/flags/android/chrome_feature_list.h
-index 0859883da23f3..1fd81795f27d9 100644
+index 6e87708d950ac..6b0eff5cf32b5 100644
 --- a/chrome/browser/flags/android/chrome_feature_list.h
 +++ b/chrome/browser/flags/android/chrome_feature_list.h
-@@ -588,6 +588,7 @@ inline constexpr base::FeatureParam<bool>
+@@ -579,6 +579,7 @@ inline constexpr base::FeatureParam<bool>
                                             "observation_only",
                                             /*default_value=*/false);
  
@@ -905,7 +900,7 @@ index 0859883da23f3..1fd81795f27d9 100644
  
  #endif  // CHROME_BROWSER_FLAGS_ANDROID_CHROME_FEATURE_LIST_H_
 diff --git a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
-index 69c2250e0a42d..b098deac4a789 100644
+index e3f7d493e1212..6f5e75ec2af56 100644
 --- a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 +++ b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 @@ -22,6 +22,10 @@ import org.chromium.components.cached_flags.DoubleCachedFeatureParam;
@@ -919,8 +914,8 @@ index 69c2250e0a42d..b098deac4a789 100644
  import java.util.List;
  import java.util.Map;
  
-@@ -1552,7 +1556,7 @@ public abstract class ChromeFeatureList {
-             newCachedFlag(WEB_UI_ANDROID_THEMING, BuildConfig.IS_DESKTOP_ANDROID);
+@@ -1564,7 +1568,7 @@ public abstract class ChromeFeatureList {
+                     /* defaultValueInTests= */ true);
      // keep-sorted end
  
 -    public static final List<CachedFlag> sFlagsCachedFullBrowser =
@@ -928,7 +923,7 @@ index 69c2250e0a42d..b098deac4a789 100644
              List.of(
                      // keep-sorted start
                      sAccountPickerDialog,
-@@ -1760,6 +1764,14 @@ public abstract class ChromeFeatureList {
+@@ -1774,6 +1778,14 @@ public abstract class ChromeFeatureList {
                      // keep-sorted end
                      );
  
@@ -1004,12 +999,12 @@ index 0000000000000..3355066539d9f
 +
 +}}
 diff --git a/chrome/browser/settings/android/java/src/org/chromium/chrome/browser/settings/ChromeBaseSettingsFragment.java b/chrome/browser/settings/android/java/src/org/chromium/chrome/browser/settings/ChromeBaseSettingsFragment.java
-index 6635173432a83..d8030d409291b 100644
+index d42e1f0eccd9e..6a0a8b6a5002e 100644
 --- a/chrome/browser/settings/android/java/src/org/chromium/chrome/browser/settings/ChromeBaseSettingsFragment.java
 +++ b/chrome/browser/settings/android/java/src/org/chromium/chrome/browser/settings/ChromeBaseSettingsFragment.java
 @@ -25,6 +25,14 @@ import org.chromium.components.browser_ui.settings.EmbeddableSettingsPage;
  import org.chromium.components.browser_ui.settings.PreferenceUpdateObserver;
- import org.chromium.components.browser_ui.settings.SettingsCustomTabLauncher;
+ import org.chromium.components.browser_ui.util.CustomTabLauncher;
  
 +import java.util.function.Supplier;
 +
@@ -1024,7 +1019,7 @@ index 6635173432a83..d8030d409291b 100644
   *
 @@ -41,6 +49,49 @@ public abstract class ChromeBaseSettingsFragment extends PreferenceFragmentCompa
      private Profile mProfile;
-     private SettingsCustomTabLauncher mCustomTabLauncher;
+     private CustomTabLauncher mCustomTabLauncher;
      private @Nullable PreferenceUpdateObserver mPreferenceUpdateObserver;
 +
 +    private Supplier<ChromeBaseSettingsFragment.RequireRestartDelegate>
@@ -1073,7 +1068,7 @@ index 6635173432a83..d8030d409291b 100644
  
      @Override
 diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chrome/browser/ui/android/strings/android_chrome_strings.grd
-index 40d007983e15d..93f3cc5e84013 100644
+index 81a957f93d4f9..4d0b0f3738c89 100644
 --- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
 +++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
 @@ -202,6 +202,7 @@ CHAR_LIMIT guidelines:
@@ -1107,28 +1102,28 @@ index 0000000000000..5174b09c2273b
 @@ -0,0 +1 @@
 +this file is intentionally empty
 diff --git a/chrome/browser/ui/ui_features.cc b/chrome/browser/ui/ui_features.cc
-index 3956b9f466936..76b8d0c03a31f 100644
+index 02afcf24ad5e6..04e3532f6804b 100644
 --- a/chrome/browser/ui/ui_features.cc
 +++ b/chrome/browser/ui/ui_features.cc
-@@ -652,4 +652,5 @@ BASE_FEATURE(kOSCryptAsyncAvailabilityInfoBar,
+@@ -671,4 +671,5 @@ BASE_FEATURE(kOSCryptAsyncAvailabilityInfoBar,
  BASE_FEATURE(kDeferLayoutDuringBrowserStartup,
               base::FEATURE_DISABLED_BY_DEFAULT);
  
 +#include "cromite_flags/chrome_browser_ui_ui_features_cc.inc"
  }  // namespace features
 diff --git a/chrome/browser/unexpire_flags.cc b/chrome/browser/unexpire_flags.cc
-index c0b2e3536385c..de80a29f5365f 100644
+index 74a91d46be460..25370fe17c75b 100644
 --- a/chrome/browser/unexpire_flags.cc
 +++ b/chrome/browser/unexpire_flags.cc
-@@ -10,6 +10,7 @@
- #include "base/containers/flat_map.h"
+@@ -19,6 +19,7 @@
+ #include "base/containers/span.h"
  #include "base/feature_list.h"
  #include "base/no_destructor.h"
 +#include "chrome/browser/about_flags.h"
  #include "chrome/browser/expired_flags_list.h"
  #include "chrome/browser/unexpire_flags_gen.h"
  #include "chrome/common/chrome_version.h"
-@@ -116,7 +117,19 @@ bool IsFlagExpired(const flags_ui::FlagsStorage* storage,
+@@ -137,7 +138,19 @@ bool IsFlagExpired(const flags_ui::FlagsStorage* storage,
  
    // Otherwise, the flag is expired if its expiration mstone is less than the
    // mstone of this copy of Chromium.
@@ -1150,17 +1145,17 @@ index c0b2e3536385c..de80a29f5365f 100644
  
  namespace testing {
 diff --git a/chrome/common/chrome_features.cc b/chrome/common/chrome_features.cc
-index 208db5dbc2161..341d86dcdb94a 100644
+index a355d7f2c62e7..4a52ebfda761e 100644
 --- a/chrome/common/chrome_features.cc
 +++ b/chrome/common/chrome_features.cc
-@@ -2207,4 +2207,5 @@ BASE_FEATURE(kRelaunchWaitForParentProcess, base::FEATURE_DISABLED_BY_DEFAULT);
+@@ -2292,4 +2292,5 @@ BASE_FEATURE(kRelaunchWaitForParentProcess, base::FEATURE_DISABLED_BY_DEFAULT);
  BASE_FEATURE(kRecordTabWindowDiffOnRestart, base::FEATURE_ENABLED_BY_DEFAULT);
  #endif  // BUILDFLAG(IS_ANDROID)
  
 +#include "cromite_flags/chrome_common_chrome_features_cc.inc"
  }  // namespace features
 diff --git a/components/browser_ui/accessibility/android/BUILD.gn b/components/browser_ui/accessibility/android/BUILD.gn
-index 75a15d0694308..cf62f757a5451 100644
+index d488b6d7fb2eb..844267cf3d685 100644
 --- a/components/browser_ui/accessibility/android/BUILD.gn
 +++ b/components/browser_ui/accessibility/android/BUILD.gn
 @@ -64,6 +64,7 @@ android_library("lib_java") {
@@ -1186,10 +1181,10 @@ index 5fe5ade0f89ce..2d23d038667b1 100644
          android:key="page_zoom_default_zoom"
          android:selectable="false"/>
 diff --git a/components/browser_ui/accessibility/android/java/src/org/chromium/components/browser_ui/accessibility/AccessibilitySettings.java b/components/browser_ui/accessibility/android/java/src/org/chromium/components/browser_ui/accessibility/AccessibilitySettings.java
-index 66693df5bf19f..988a37aa83ce5 100644
+index 4f88558524916..87adf0c20b3fc 100644
 --- a/components/browser_ui/accessibility/android/java/src/org/chromium/components/browser_ui/accessibility/AccessibilitySettings.java
 +++ b/components/browser_ui/accessibility/android/java/src/org/chromium/components/browser_ui/accessibility/AccessibilitySettings.java
-@@ -44,9 +44,11 @@ import org.chromium.content_public.browser.ContentFeatureList;
+@@ -43,9 +43,11 @@ import org.chromium.content_public.browser.ContentFeatureList;
  import org.chromium.content_public.browser.ContentFeatureMap;
  import org.chromium.ui.base.UiAndroidFeatureList;
  
@@ -1202,7 +1197,7 @@ index 66693df5bf19f..988a37aa83ce5 100644
          implements EmbeddableSettingsPage,
                  Preference.OnPreferenceChangeListener,
                  CustomDividerFragment {
-@@ -110,7 +112,7 @@ public class AccessibilitySettings extends PreferenceFragmentCompat
+@@ -109,7 +111,7 @@ public class AccessibilitySettings extends PreferenceFragmentCompat
      }
  
      @Override
@@ -1271,10 +1266,10 @@ index 96e30921705a9..dfe82d576d815 100644
  
      /**
 diff --git a/components/cached_flags/android/java/src/org/chromium/components/cached_flags/CachedFlag.java b/components/cached_flags/android/java/src/org/chromium/components/cached_flags/CachedFlag.java
-index 78965d6c63bb2..55247fbde0150 100644
+index c940ee769ffb2..4897eaee10f0b 100644
 --- a/components/cached_flags/android/java/src/org/chromium/components/cached_flags/CachedFlag.java
 +++ b/components/cached_flags/android/java/src/org/chromium/components/cached_flags/CachedFlag.java
-@@ -162,7 +162,7 @@ public class CachedFlag extends Flag {
+@@ -170,7 +170,7 @@ public class CachedFlag extends Flag {
          editor.putBoolean(getSharedPreferenceKey(), featureValue);
      }
  
@@ -1283,7 +1278,7 @@ index 78965d6c63bb2..55247fbde0150 100644
          // Create the key only once to avoid String concatenation every flag check.
          if (mPreferenceKey == null) {
              mPreferenceKey = CachedFlagsSharedPreferences.FLAGS_CACHED.createKey(mFeatureName);
-@@ -170,6 +170,12 @@ public class CachedFlag extends Flag {
+@@ -178,6 +178,12 @@ public class CachedFlag extends Flag {
          return mPreferenceKey;
      }
  
@@ -1309,12 +1304,12 @@ index c3115ad52e8cf..f8373918e905f 100644
        <part file="autofill_payments_strings.grdp" />
        <part file="autofill_strings.grdp" />
 diff --git a/components/content_settings/core/common/features.cc b/components/content_settings/core/common/features.cc
-index 0f39811e1a448..1986764fdb33f 100644
+index c40b2e743571b..793d782cbbef5 100644
 --- a/components/content_settings/core/common/features.cc
 +++ b/components/content_settings/core/common/features.cc
 @@ -53,5 +53,6 @@ BASE_FEATURE(kLeftHandSideSensorActivityIndicators,
  BASE_FEATURE(kBlockV8OptimizerOnUnfamiliarSites,
-              base::FEATURE_ENABLED_BY_DEFAULT);
+              base::FEATURE_DISABLED_BY_DEFAULT);
  
 +#include "cromite_flags/components_content_settings_core_common_features_cc.inc"
  }  // namespace features
@@ -1350,12 +1345,12 @@ index e97c7728d2b99..c256368ceff70 100644
  
  #endif  // COMPONENTS_OFFLINE_PAGES_CORE_OFFLINE_PAGE_FEATURE_H_
 diff --git a/components/password_manager/core/browser/features/password_features.cc b/components/password_manager/core/browser/features/password_features.cc
-index 0d54a9654f52c..5fc4d04abf628 100644
+index 09a5ea8757b15..5e662df80e7ff 100644
 --- a/components/password_manager/core/browser/features/password_features.cc
 +++ b/components/password_manager/core/browser/features/password_features.cc
-@@ -232,4 +232,5 @@ BASE_FEATURE(kUnifiedPasswordLeakDialog, base::FEATURE_ENABLED_BY_DEFAULT);
+@@ -248,4 +248,5 @@ BASE_FEATURE(kUseProcessBoundPasswordString, base::FEATURE_DISABLED_BY_DEFAULT);
  
- BASE_FEATURE(kUseProcessBoundPasswordString, base::FEATURE_DISABLED_BY_DEFAULT);
+ BASE_FEATURE(kUseRustCsvPasswordParser, base::FEATURE_DISABLED_BY_DEFAULT);
  
 +#include "cromite_flags/components_password_manager_core_browser_features_password_features_cc.inc"
  }  // namespace password_manager::features
@@ -1416,10 +1411,10 @@ index b4a999731d996..ef17ac6669665 100644
    // in chrome://version.
    std::vector<SyntheticTrialGroup> groups_;  // GUARDED_BY(lock_);
 diff --git a/components/webui/flags/flags_state.cc b/components/webui/flags/flags_state.cc
-index a42ceee97691d..47e2c1d6b7c26 100644
+index 2f621e7437886..1e6729ba31ec3 100644
 --- a/components/webui/flags/flags_state.cc
 +++ b/components/webui/flags/flags_state.cc
-@@ -388,6 +388,21 @@ void FlagsState::GetSwitchesAndFeaturesFromFlags(
+@@ -384,6 +384,21 @@ void FlagsState::GetSwitchesAndFeaturesFromFlags(
  
    for (const std::string& entry_name : enabled_entries) {
      const auto& entry_it = name_to_switch_map.find(entry_name);
@@ -1441,7 +1436,7 @@ index a42ceee97691d..47e2c1d6b7c26 100644
      CHECK(entry_it != name_to_switch_map.end());
  
      const SwitchEntry& entry = entry_it->second;
-@@ -722,6 +737,27 @@ void FlagsState::GetFlagFeatureEntries(
+@@ -718,6 +733,27 @@ void FlagsState::GetFlagFeatureEntries(
        data.Set("links", std::move(links));
      }
  
@@ -1469,7 +1464,7 @@ index a42ceee97691d..47e2c1d6b7c26 100644
      switch (entry.type) {
        case FeatureEntry::SINGLE_VALUE:
        case FeatureEntry::SINGLE_DISABLE_VALUE:
-@@ -849,6 +885,16 @@ void FlagsState::AddSwitchesToCommandLine(
+@@ -845,6 +881,16 @@ void FlagsState::AddSwitchesToCommandLine(
    for (const std::string& entry_name : enabled_entries) {
      const auto& entry_it = name_to_switch_map.find(entry_name);
      if (entry_it == name_to_switch_map.end()) {
@@ -1486,7 +1481,7 @@ index a42ceee97691d..47e2c1d6b7c26 100644
        NOTREACHED();
      }
  
-@@ -1108,6 +1154,14 @@ const FeatureEntry* FlagsState::FindFeatureEntryByName(
+@@ -1104,6 +1150,14 @@ const FeatureEntry* FlagsState::FindFeatureEntryByName(
  bool FlagsState::IsSupportedFeature(const FlagsStorage* storage,
                                      std::string_view name,
                                      int platform_mask) const {
@@ -1501,7 +1496,7 @@ index a42ceee97691d..47e2c1d6b7c26 100644
    for (const auto& entry : feature_entries_) {
      DCHECK(entry.IsValid());
      if (!(entry.supported_platforms & platform_mask)) {
-@@ -1146,6 +1200,11 @@ void FlagsState::SetFlags(
+@@ -1142,6 +1196,11 @@ void FlagsState::SetFlags(
          FindFeatureEntryByName(feature_internal_name);
      // Since this flag is currently enabled, we know for sure that we can find
      // its feature entry using its internal name.
@@ -1554,18 +1549,18 @@ index 1e42b9bb58eff..051b32f425932 100644
 +  display: none;
 +}
 diff --git a/components/webui/flags/resources/app.html.ts b/components/webui/flags/resources/app.html.ts
-index 9e16b140a9b1a..ac126f250519d 100644
+index ad4be30c7921c..732f46b02b8b8 100644
 --- a/components/webui/flags/resources/app.html.ts
 +++ b/components/webui/flags/resources/app.html.ts
-@@ -9,6 +9,7 @@ import type {AppElement} from './app.js';
+@@ -8,6 +8,7 @@ import type {AppElement} from './app.js';
+ 
  export function getHtml(this: AppElement) {
-   // clang-format off
    return html`<!--_html_template_start_-->
 +<div id="appcontainer">
  <div id="header">
    <div class="flex-container">
      <div class="flex search-container">
-@@ -149,6 +150,32 @@ export function getHtml(this: AppElement) {
+@@ -144,6 +145,32 @@ export function getHtml(this: AppElement) {
          <div class="no-match" role="alert" hidden>$i18n{no-results}</div>
        </div>
  </if>
@@ -1598,19 +1593,18 @@ index 9e16b140a9b1a..ac126f250519d 100644
      </div>
      <div id="needs-restart" ?show="${this.needsRestart}"
          role="${this.getNeedsRestartRole_()}">
-@@ -169,6 +196,7 @@ export function getHtml(this: AppElement) {
+@@ -164,5 +191,6 @@ export function getHtml(this: AppElement) {
      </div>
    </div>
  </div>
 +</div>
  <!--_html_template_end_-->`;
-   // clang-format on
  }
 diff --git a/components/webui/flags/resources/app.ts b/components/webui/flags/resources/app.ts
-index 47db3126f37b9..36ec1d0c14191 100644
+index 76d49c4036299..f736d1e3b1557 100644
 --- a/components/webui/flags/resources/app.ts
 +++ b/components/webui/flags/resources/app.ts
-@@ -164,6 +164,7 @@ export class FlagsAppElement extends CrLitElement {
+@@ -156,6 +156,7 @@ export class FlagsAppElement extends CrLitElement {
      // <if expr="not is_ios">
      loadTimeData.getString('unavailable'),
      // </if>
@@ -1618,7 +1612,7 @@ index 47db3126f37b9..36ec1d0c14191 100644
    ];
    protected accessor selectedTabIndex_: number = 0;
  
-@@ -183,10 +184,13 @@ export class FlagsAppElement extends CrLitElement {
+@@ -175,10 +176,13 @@ export class FlagsAppElement extends CrLitElement {
  
    protected accessor defaultFeatures: Feature[] = [];
    protected accessor nonDefaultFeatures: Feature[] = [];
@@ -1629,10 +1623,10 @@ index 47db3126f37b9..36ec1d0c14191 100644
    protected accessor importError: string = '';
    protected accessor toastMessage_: string = '';
 +  private onlyCromiteFlags: boolean = false;
-   protected accessor webuiRoundedIconsEnabled_: boolean =
+   protected readonly webuiRoundedIconsEnabled_: boolean =
        loadTimeData.getBoolean('webuiRoundedIconsEnabled');
  
-@@ -218,6 +222,11 @@ export class FlagsAppElement extends CrLitElement {
+@@ -210,6 +214,11 @@ export class FlagsAppElement extends CrLitElement {
    override connectedCallback() {
      super.connectedCallback();
  
@@ -1644,7 +1638,7 @@ index 47db3126f37b9..36ec1d0c14191 100644
      // <if expr="not is_ios">
      const pathname = new URL(window.location.href).pathname;
      this.isFlagsDeprecatedUrl_ =
-@@ -290,10 +299,25 @@ export class FlagsAppElement extends CrLitElement {
+@@ -282,10 +291,25 @@ export class FlagsAppElement extends CrLitElement {
      if (changedPrivateProperties.has('data')) {
        const defaultFeatures: Feature[] = [];
        const nonDefaultFeatures: Feature[] = [];
@@ -1719,32 +1713,32 @@ index 9021acd5243fb..7bb6656d4e212 100644
    }
  
 diff --git a/components/webui/flags/resources/experiment.html.ts b/components/webui/flags/resources/experiment.html.ts
-index 24b2e47dcdd92..a62dfc6f4c254 100644
+index ee2a2a4eda02f..c61dcea68797b 100644
 --- a/components/webui/flags/resources/experiment.html.ts
 +++ b/components/webui/flags/resources/experiment.html.ts
-@@ -10,7 +10,8 @@ export function getHtml(this: ExperimentElement) {
-   // clang-format off
+@@ -9,7 +9,8 @@ import type {ExperimentElement} from './experiment.js';
+ export function getHtml(this: ExperimentElement) {
    return html`<!--_html_template_start_-->
  <div class="experiment" id="${this.feature_.internal_name}">
 -  <div class="flex-container">
 +  <div class="${"flex-container " + (this.feature_.is_cromite && this.feature_.is_new ? "cromite " : "")
 +                                  + (this.feature_.is_default_value_on ? "experiment-on" : "")}">
      <div class="flex">
-       ${this.showingSearchHit_? html`
+       ${this.showingSearchHit_ ? html`
          <h2 class="experiment-name clone" id="${this.getHeaderId_()}"
-@@ -86,7 +87,9 @@ export function getHtml(this: ExperimentElement) {
+@@ -82,7 +83,9 @@ export function getHtml(this: ExperimentElement) {
              @change="${this.onExperimentSelectChange_}">
-           ${this.feature_.options!.map(option => html`
-             <option .selected="${option.selected}">
--              ${option.description}
-+              ${option.description == "Default" && this.feature_.default_value !== undefined
-+                  ? option.description + " (" + this.feature_.default_value + ")"
-+                  : option.description}
+           ${this.feature_.options!.map(item => html`
+             <option .selected="${item.selected}">
+-              ${item.description}
++              ${item.description == "Default" && this.feature_.default_value !== undefined
++                  ? item.description + " (" + this.feature_.default_value + ")"
++                  : item.description}
              </option>
            `)}
          </select>
 diff --git a/components/webui/flags/resources/experiment.ts b/components/webui/flags/resources/experiment.ts
-index 3d5db77737297..c0c56a573939d 100644
+index 8e5fc3c27b226..91ee8d599e2ed 100644
 --- a/components/webui/flags/resources/experiment.ts
 +++ b/components/webui/flags/resources/experiment.ts
 @@ -85,6 +85,11 @@ export class ExperimentElement extends CrLitElement {
@@ -1813,30 +1807,30 @@ index 7a02c7dde3434..944342b9db37f 100644
      variations.push_back(GetActiveGroupNameAsString(group));
    }
 diff --git a/content/common/features.cc b/content/common/features.cc
-index 1c2756664e89e..68e38c1fb7251 100644
+index 894274519e8b6..cd9397c42ebe0 100644
 --- a/content/common/features.cc
 +++ b/content/common/features.cc
-@@ -963,4 +963,5 @@ bool IsEnforceSameDocumentOriginInvariantsEnabled() {
+@@ -1021,4 +1021,5 @@ bool IsEnforceSameDocumentOriginInvariantsEnabled() {
               blink::features::kTreatMhtmlInitialDocumentLoadsAsCrossDocument);
  }
  
 +#include "cromite_flags/content_common_features_cc.inc"
  }  // namespace features
 diff --git a/content/public/common/content_features.cc b/content/public/common/content_features.cc
-index 12c055af6d850..82509956f4683 100644
+index fbba8921776be..11cdf427040b7 100644
 --- a/content/public/common/content_features.cc
 +++ b/content/public/common/content_features.cc
-@@ -1721,4 +1721,5 @@ bool IsFluidResizeEnabled() {
+@@ -1723,4 +1723,5 @@ bool IsFluidResizeEnabled() {
  }
  #endif
  
 +#include "cromite_flags/content_public_common_content_features_cc.inc"
  }  // namespace features
 diff --git a/content/public/common/content_features.h b/content/public/common/content_features.h
-index a8f7bd7517375..5106053accf05 100644
+index fdc0d5be63446..689a7a3463785 100644
 --- a/content/public/common/content_features.h
 +++ b/content/public/common/content_features.h
-@@ -500,6 +500,7 @@ CONTENT_EXPORT bool IsPushSubscriptionChangeEventEnabled();
+@@ -495,6 +495,7 @@ CONTENT_EXPORT bool IsPushSubscriptionChangeEventEnabled();
  CONTENT_EXPORT bool IsFluidResizeEnabled();
  #endif
  
@@ -2207,20 +2201,20 @@ index 0000000000000..5174b09c2273b
 @@ -0,0 +1 @@
 +this file is intentionally empty
 diff --git a/media/base/media_switches.cc b/media/base/media_switches.cc
-index 3a2ad4dfa570a..12b3009c04160 100644
+index 96f58fe7817e4..8f3b5d6cf99ec 100644
 --- a/media/base/media_switches.cc
 +++ b/media/base/media_switches.cc
-@@ -2071,4 +2071,5 @@ bool IsMacAVFoundationPlaybackSupported(const AudioParameters& params) {
+@@ -2065,4 +2065,5 @@ bool IsMacAVFoundationPlaybackSupported(const AudioParameters& params) {
    return false;
  }
  
 +#include "cromite_flags/media_base_media_switches_cc.inc"
  }  // namespace media
 diff --git a/media/base/media_switches.h b/media/base/media_switches.h
-index 655f9da597eff..c398a4c70d3ae 100644
+index 55be88f7bd7b1..5e7680e49879f 100644
 --- a/media/base/media_switches.h
 +++ b/media/base/media_switches.h
-@@ -635,5 +635,6 @@ MEDIA_EXPORT base::TimeDelta GetAecAddedDelay();
+@@ -628,5 +628,6 @@ MEDIA_EXPORT base::TimeDelta GetAecAddedDelay();
  MEDIA_EXPORT int GetAecDelayNumFilters();
  #endif  // BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
  }  // namespace media
@@ -2228,65 +2222,64 @@ index 655f9da597eff..c398a4c70d3ae 100644
  
  #endif  // MEDIA_BASE_MEDIA_SWITCHES_H_
 diff --git a/net/base/features.cc b/net/base/features.cc
-index 8a0219c435698..4d338d85a8099 100644
+index 5677a770cbcf8..d8c77c83826ba 100644
 --- a/net/base/features.cc
 +++ b/net/base/features.cc
-@@ -1182,5 +1182,6 @@ BASE_FEATURE(kPostHandshakeIpPoolingAllEndpoints,
- BASE_FEATURE(kProactiveIpPoolingForInFlightJobs,
-              base::FEATURE_DISABLED_BY_DEFAULT);
+@@ -1271,4 +1271,5 @@ BASE_FEATURE(kQuicDefaultPragueCubic, base::FEATURE_DISABLED_BY_DEFAULT);
+ BASE_FEATURE(kBlockCredentialsInPacFileFetcher,
+              base::FEATURE_ENABLED_BY_DEFAULT);
  
 +#include "cromite_flags/net_base_features_cc.inc"
  }  // namespace net::features
- 
 diff --git a/net/base/features.h b/net/base/features.h
-index 58099b4a72321..17527f5c15d48 100644
+index 822888f6838b7..55558a291dc32 100644
 --- a/net/base/features.h
 +++ b/net/base/features.h
-@@ -1178,6 +1178,7 @@ NET_EXPORT BASE_DECLARE_FEATURE(kPostHandshakeIpPoolingAllEndpoints);
- // resolved IP endpoints.
- NET_EXPORT BASE_DECLARE_FEATURE(kProactiveIpPoolingForInFlightJobs);
+@@ -1249,6 +1249,7 @@ NET_EXPORT BASE_DECLARE_FEATURE(kQuicDefaultPragueCubic);
+ // verified safe.
+ NET_EXPORT BASE_DECLARE_FEATURE(kBlockCredentialsInPacFileFetcher);
  
 +#include "cromite_flags/net_base_features_h.inc"
  }  // namespace net::features
  
  #endif  // NET_BASE_FEATURES_H_
 diff --git a/services/network/public/cpp/features.cc b/services/network/public/cpp/features.cc
-index 75b177504275f..3031712942147 100644
+index 3bf4cfeef8b49..127bc85370592 100644
 --- a/services/network/public/cpp/features.cc
 +++ b/services/network/public/cpp/features.cc
-@@ -570,4 +570,5 @@ BASE_FEATURE_PARAM(std::string,
-                    /*name=*/"rules",
-                    /*default_value=*/"");
+@@ -547,4 +547,5 @@ BASE_FEATURE(kEnforceStorageAccessApiRestrictions,
+ 
+ BASE_FEATURE(kStageNetToMojoBuffer, base::FEATURE_ENABLED_BY_DEFAULT);
  
 +#include "cromite_flags/services_network_public_cpp_features_cc.inc"
  }  // namespace network::features
 diff --git a/services/network/public/cpp/features.h b/services/network/public/cpp/features.h
-index 8d962dd1d035e..f328c1dbd8e34 100644
+index 075eae797719c..50bd76128e543 100644
 --- a/services/network/public/cpp/features.h
 +++ b/services/network/public/cpp/features.h
-@@ -436,6 +436,7 @@ BASE_DECLARE_FEATURE(kDnsHostMappingExperiment);
+@@ -451,6 +451,7 @@ BASE_DECLARE_FEATURE(kEnforceStorageAccessApiRestrictions);
  COMPONENT_EXPORT(NETWORK_CPP_FLAGS_AND_SWITCHES)
- BASE_DECLARE_FEATURE_PARAM(std::string, kDnsHostMappingExperimentRules);
+ BASE_DECLARE_FEATURE(kStageNetToMojoBuffer);
  
 +#include "cromite_flags/services_network_public_cpp_features_h.inc"
  }  // namespace network::features
  
  #endif  // SERVICES_NETWORK_PUBLIC_CPP_FEATURES_H_
 diff --git a/third_party/blink/common/features.cc b/third_party/blink/common/features.cc
-index 899b2d256deaf..650511ce929ad 100644
+index 15463df8565fa..be4ef41fbd9df 100644
 --- a/third_party/blink/common/features.cc
 +++ b/third_party/blink/common/features.cc
-@@ -2599,4 +2599,5 @@ bool IsXrDevice() {
+@@ -2518,4 +2518,5 @@ bool IsXrDevice() {
  //
  // DO NOT ADD NEW FEATURES HERE.
  
 +#include "cromite_flags/third_party_blink_common_features_cc.inc"
  }  // namespace blink::features
 diff --git a/third_party/blink/public/common/features.h b/third_party/blink/public/common/features.h
-index c0fd19df6417e..293fe512e0d77 100644
+index 6a4e9643e87d5..53f17c5ba4642 100644
 --- a/third_party/blink/public/common/features.h
 +++ b/third_party/blink/public/common/features.h
-@@ -1948,6 +1948,7 @@ BLINK_COMMON_EXPORT bool IsXrDevice();
+@@ -1908,6 +1908,7 @@ BLINK_COMMON_EXPORT bool IsXrDevice();
  //
  // DO NOT ADD NEW FEATURES HERE.
  
@@ -2295,20 +2288,20 @@ index c0fd19df6417e..293fe512e0d77 100644
  }  // namespace blink
  
 diff --git a/ui/base/ui_base_features.cc b/ui/base/ui_base_features.cc
-index 56e04899202c0..21f057d3b66d1 100644
+index e519de7acc66f..5ab9cd6096319 100644
 --- a/ui/base/ui_base_features.cc
 +++ b/ui/base/ui_base_features.cc
-@@ -566,4 +566,5 @@ bool IsThemeChangeOptimizationV2Enabled() {
+@@ -587,4 +587,5 @@ bool IsThemeChangeOptimizationV2Enabled() {
    return base::FeatureList::IsEnabled(kThemeChangeOptimizationV2);
  }
  
 +#include "cromite_flags/ui_base_features_cc.inc"
  }  // namespace features
 diff --git a/ui/base/ui_base_features.h b/ui/base/ui_base_features.h
-index a5c4ecc0ea0db..4869dd5e97dcb 100644
+index 33eefa1a0de85..f0aa390dee452 100644
 --- a/ui/base/ui_base_features.h
 +++ b/ui/base/ui_base_features.h
-@@ -391,6 +391,7 @@ bool IsColorIdCssStyleSheetOptimizationEnabled();
+@@ -403,6 +403,7 @@ bool IsColorIdCssStyleSheetCacheEnabled();
  COMPONENT_EXPORT(UI_BASE_FEATURES)
  bool IsThemeChangeOptimizationV2Enabled();
  

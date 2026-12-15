@@ -1,7 +1,7 @@
-From 639e492a65da1d747eb9df801d7784d944efb31a Mon Sep 17 00:00:00 2001
+From a5ceaa897ba0d23fcebdc5a320d8e47cf3bf35b2 Mon Sep 17 00:00:00 2001
 From: Daniel Micay <danielmicay@gmail.com>
 Date: Fri, 27 Nov 2020 03:56:29 -0500
-Subject: [PATCH 07/13] disable component updater pings by default
+Subject: [PATCH 07/12] disable component updater pings by default
 
 ---
  .../component_updater_command_line_config_policy.h              | 2 +-

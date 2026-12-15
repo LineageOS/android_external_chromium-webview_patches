@@ -1,7 +1,7 @@
-From 155d9f2d3b2a7c65a22ae8431e48c256754467c4 Mon Sep 17 00:00:00 2001
+From 934827580b221d32c44eae5ebfa3ca0d3b8e7760 Mon Sep 17 00:00:00 2001
 From: "Kevin F. Haggerty" <haggertk@lineageos.org>
 Date: Sat, 27 Jun 2026 10:56:53 -0600
-Subject: [PATCH 13/13] android: Don't unconditionally include dev_ui in
+Subject: [PATCH 12/12] android: Don't unconditionally include dev_ui in
  chrome/browser:core
 
 ---
@@ -9,18 +9,18 @@ Subject: [PATCH 13/13] android: Don't unconditionally include dev_ui in
  1 file changed, 6 insertions(+), 1 deletion(-)
 
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
-index 5386c5281d852..aa9ca8d933aa3 100644
+index b2a20a729e8cc..41382c08dc84d 100644
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -1494,7 +1494,6 @@ source_set("core") {
+@@ -1507,7 +1507,6 @@ source_set("core") {
        "//chrome/browser/commerce",
        "//chrome/browser/commerce/android:shopping_service_jni",
        "//chrome/browser/composeplate/android:jni_headers",
 -      "//chrome/browser/dev_ui",
+       "//chrome/browser/download/android:jni_headers",
        "//chrome/browser/feed",
        "//chrome/browser/finds/core",
-       "//chrome/browser/flags:flags_android",
-@@ -1543,6 +1542,12 @@ source_set("core") {
+@@ -1557,6 +1556,12 @@ source_set("core") {
          "//ui/webui/resources/cr_components/history:mojo_bindings",
        ]
      }

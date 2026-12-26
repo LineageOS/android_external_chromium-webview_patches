@@ -30,6 +30,24 @@ license {
     // large-scale-change unable to identify any license_text files
 }
 
+python_binary_host {
+    name: "patch_webview_es2",
+    main: "patches/patch_webview_es2.py",
+    srcs: ["patches/patch_webview_es2.py"],
+}
+
+genrule {
+    name: "webview_es2_apk",
+    enabled: select(soong_config_variable("chromium_webview", "es2_fallback"), {
+        true: true,
+        default: false,
+    }),
+    tools: ["patch_webview_es2"],
+    srcs: ["prebuilt/arm/webview.apk"],
+    out: ["webview.apk"],
+    cmd: "$(location patch_webview_es2) $(in) $(out)",
+}
+
 android_app_import {
     name: "webview",
     product_specific: true,
@@ -40,7 +58,10 @@ android_app_import {
     ],
     arch: {
         arm: {
-            apk: "prebuilt/arm/webview.apk",
+            apk: select(soong_config_variable("chromium_webview", "es2_fallback"), {
+                true: ":webview_es2_apk",
+                default: "prebuilt/arm/webview.apk",
+            }),
         },
         arm64: {
             apk: "prebuilt/arm64/webview.apk",

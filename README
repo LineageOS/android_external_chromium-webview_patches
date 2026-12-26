@@ -53,5 +53,16 @@ patches/chromium-theme-color.patch: Provides a callback when a theme color is se
 
 ------
 
+GPUs without OpenGL ES 3.0:
+
+patch_webview_es2.py patches the 32-bit ARM prebuilt at build time so that
+WebView can use an ES 2.0 context. A device turns it on with:
+
+$(call soong_config_set_bool,chromium_webview,es2_fallback,true)
+
+The build fails if the script no longer finds the code after a WebView update.
+
+------
+
 For questions about building WebView, please see
 https://groups.google.com/a/chromium.org/forum/#!forum/android-webview-dev

@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Nicholas Lim <niclimcy@lineageos.org>
+Date: Sat, 26 Dec 2026 18:28:05 +0800
+Subject: [PATCH 14/14] webview: Allow falling back to an OpenGL ES 2.0
+ context
+
+Chromium refuses to use a GPU without OpenGL ES 3.0, so WebView draws
+in software and videos do not play.
+---
+ gpu/config/gpu_info_collector.cc | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/gpu/config/gpu_info_collector.cc b/gpu/config/gpu_info_collector.cc
+index 0e75000d9ca5e..304dba09081d9 100644
+--- a/gpu/config/gpu_info_collector.cc
++++ b/gpu/config/gpu_info_collector.cc
+@@ -93,7 +93,6 @@
+ scoped_refptr<gl::GLContext> InitializeGLContext(gl::GLSurface* surface) {
+   TRACE_EVENT("gpu,startup", "gpu_info_collector::InitializeGLContext");
+   gl::GLContextAttribs attribs;
+-  attribs.allow_es_version_fallback = false;
+   scoped_refptr<gl::GLContext> context(
+       gl::init::CreateGLContext(nullptr, surface, attribs));
+   if (!context.get()) {
+-- 
+2.53.0
+
